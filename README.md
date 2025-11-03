@@ -1,165 +1,263 @@
-# kintone Customization Template
+# แอป สั่งผลิตโดยช่างในโรงงาน - คู่มือการพัฒนา
 
-## English
+## ข้อมูลแอป
 
-### Overview
+- **ชื่อแอป**: สั่งผลิตโดยช่างในโรงงาน
 
-This project provides a template for customizing kintone using [esbuild](https://esbuild.github.io/) and modern frontend tools.  
-You can easily build, bundle, and serve your JavaScript/CSS for kintone customization.
+## วัตถุประสงค์
 
-### Prerequisites
+แอปนี้ใช้สำหรับจัดการและติดตามคำสั่งผลิตที่มอบหมายให้ช่างในโรงงาน เป็นส่วนหนึ่งของระบบ Production Management ที่เชื่อมโยงกับ:
+- **PDD - ใบวิเคราะห์ผลิต**
+- **ฐานข้อมูลช่าง**
+- **Bill of Material (BOM)**
 
-- Node.js (v18 or later recommended)
-- npm or yarn
-- **OpenSSL** (for generating a local development certificate)
+## เครื่องมือที่ต้องใช้
 
-### Initial Setup
+- Node.js (แนะนำเวอร์ชัน 18 ขึ้นไป)
+- npm หรือ yarn
+- OpenSSL (สำหรับสร้าง SSL certificate สำหรับพัฒนาบนเครื่อง)
+- Git
 
-Before starting development, you need to generate a self-signed SSL certificate for local HTTPS server:
+## การตั้งค่าเริ่มต้น
 
-```sh
-mkdir .cert && openssl req -x509 -newkey rsa:4096 -keyout .cert/private.key -out .cert/private.cert -days 9999 -nodes -subj /CN=127.0.0.1
-```
-
-This will create `.cert/private.key` and `.cert/private.cert` for local HTTPS.
-
-### Installation
+### 1. ติดตั้ง Dependencies
 
 ```sh
 npm install
-
-npx kintone-dts-gen --base-url https://***.cybozu.com -u <username> -p <password> --app-id <appId> --type-name <appName> -o "./src/js/fields.d.ts"
 ```
 
-### Usage
+คำสั่งนี้จะติดตั้งแพ็คเกจที่จำเป็นทั้งหมด รวมถึง:
+- `@kintone/rest-api-client` - ไคลเอนต์สำหรับเรียกใช้ REST API ของ Kintone
+- `kintone-ui-component` - คอมโพเนนต์ UI สำเร็จรูป
+- `sweetalert2` - ไลบรารีสำหรับแสดงกล่องข้อความและการแจ้งเตือน
+- `axios` - HTTP client สำหรับเรียก API
+- `dayjs` - ไลบรารีสำหรับจัดการวันที่และเวลา
+- `esbuild` - Build tool สำหรับ bundle JavaScript
 
-#### Development Mode (with local server & watch)
+### 2. สร้าง SSL Certificate
+
+สร้าง SSL certificate แบบ self-signed สำหรับการพัฒนาบนเครื่องผ่าน HTTPS:
+
+```sh
+mkdir -p .cert && openssl req -x509 -newkey rsa:4096 -keyout .cert/private.key -out .cert/private.cert -days 9999 -nodes -subj /CN=127.0.0.1
+```
+
+คำสั่งนี้จะสร้างไฟล์:
+- `.cert/private.key` - Private key
+- `.cert/private.cert` - Certificate
+
+### 3. สร้างไฟล์ Type Definitions (TypeScript)
+
+สร้างไฟล์ type definitions สำหรับฟิลด์ต่างๆ ในแอป:
+
+```sh
+npx kintone-dts-gen --base-url https://your-domain.kintone.com -u <username> -p <password> --app-id <app-id> --type-name WorkerProductionOrder -o "./src/js/types.d.ts"
+```
+
+**หมายเหตุ**: แทนที่ `<username>`, `<password>`, `<app-id>`, และ URL domain ด้วยข้อมูลจริงของคุณ
+
+## การพัฒนา
+
+### เริ่มต้น Development Server
 
 ```sh
 npm run build:dev
 ```
 
-or
+หรือ
 
 ```sh
 node scripts/esbuild/build.mjs --mode=development
 ```
 
-- Starts a local HTTPS server at [https://localhost:9000](https://localhost:9000)
-- Watches for file changes and rebuilds automatically
+คำสั่งนี้จะ:
+- เริ่ม HTTPS server ที่ `https://localhost:9000`
+- เปิดโหมด watch เพื่อตรวจจับการเปลี่ยนแปลงไฟล์และ rebuild อัตโนมัติ
+- ตรวจสอบ TypeScript types
 
-#### Production Build
+### การตั้งค่าใน Kintone
+
+1. เปิดแอป **สั่งผลิตโดยช่างในโรงงาน**
+2. ไปที่ **การตั้งค่า** > **JavaScript และ CSS สำหรับการปรับแต่ง**
+3. เพิ่มไฟล์ JavaScript: `https://localhost:9000/index.js`
+4. บันทึกและอัพเดตแอป
+
+**หมายเหตุ**: เบราว์เซอร์อาจแสดงคำเตือนเรื่อง certificate ให้คลิก "Proceed" หรือ "ยอมรับความเสี่ยง" เพื่อดำเนินการต่อ
+
+### โครงสร้างไฟล์
+
+```text
+src/
+  js/
+    index.ts          # ไฟล์หลักสำหรับเขียนโค้ด JavaScript/TypeScript
+    types.d.ts        # Type definitions ของฟิลด์ในแอป
+  style/
+    style.css         # ไฟล์ CSS สำหรับแต่งหน้าตา
+dist/                 # ไฟล์ที่ build เสร็จแล้ว (production)
+scripts/
+  esbuild/
+    build.mjs         # การตั้งค่า build configuration
+.cert/                # SSL certificates สำหรับ development
+```
+
+### ไฟล์สำคัญที่ใช้แก้ไข
+
+- **src/js/index.ts** - เขียนโค้ดปรับแต่งแอปที่นี่
+- **src/style/style.css** - เพิ่ม custom styles ที่นี่
+- **src/js/types.d.ts** - Type definitions (สร้างโดย kintone-dts-gen)
+
+### ตัวอย่างโค้ดพื้นฐาน
+
+```typescript
+(() => {
+  'use strict';
+
+  // Event เมื่อเปิดหน้าสร้างเรคคอร์ดใหม่
+  kintone.events.on('app.record.create.show', (event) => {
+    console.log('เปิดหน้าสร้างเรคคอร์ดใหม่');
+    return event;
+  });
+
+  // Event เมื่อเปิดหน้าแก้ไขเรคคอร์ด
+  kintone.events.on('app.record.edit.show', (event) => {
+    console.log('เปิดหน้าแก้ไขเรคคอร์ด:', event.record);
+    return event;
+  });
+
+  // Event เมื่อเปิดหน้ารายละเอียดเรคคอร์ด
+  kintone.events.on('app.record.detail.show', (event) => {
+    console.log('เปิดหน้ารายละเอียดเรคคอร์ด:', event.record);
+    return event;
+  });
+})();
+```
+
+## การ Build สำหรับ Production
+
+### Build ไฟล์
 
 ```sh
 npm run build:prod
 ```
 
-or
+หรือ
 
 ```sh
 node scripts/esbuild/build.mjs --mode=production
 ```
 
-- Outputs bundled files to the `dist` directory
+ไฟล์ที่ build เสร็จจะถูกสร้างในโฟลเดอร์ `dist/`
 
-### Directory Structure
+### Upload ไปยัง Kintone
 
-```text
-src/
-  js/
-    index.ts
-  scss/
-    style.css
-dist/
-scripts/
-  esbuild/
-    build.mjs
-    plugins/
-      serve-mode-plugin.mjs
-.cert/
-  private.key
-  private.cert
+1. Build ไฟล์ด้วยคำสั่ง `npm run build:prod`
+2. ไปที่ **การตั้งค่า** > **JavaScript และ CSS สำหรับการปรับแต่ง** ในแอป
+3. อัพโหลดไฟล์จาก `dist/index.js` และ `dist/style.css`
+4. บันทึกและอัพเดตแอป
+
+## เทคนิคการพัฒนา
+
+### การใช้ kintone REST API Client
+
+```typescript
+import { KintoneRestAPIClient } from '@kintone/rest-api-client';
+
+const client = new KintoneRestAPIClient();
+
+// ดึง App ID ปัจจุบัน
+const appId = kintone.app.getId();
+
+// อ่านเรคคอร์ด
+const record = await client.record.getRecord({
+  app: appId,
+  id: '1'
+});
+
+// เพิ่มเรคคอร์ด
+const result = await client.record.addRecord({
+  app: appId,
+  record: {
+    'ชื่อช่าง': { value: 'นายสมชาย' },
+    'วันที่เริ่มงาน': { value: '2025-10-01' }
+  }
+});
 ```
 
----
+### การใช้ kintone UI Component
 
-## 日本語
+```typescript
+import { Button, Notification } from 'kintone-ui-component';
 
-### 概要
+// สร้างปุ่ม
+const button = new Button({
+  text: 'บันทึก',
+  type: 'submit'
+});
 
-このプロジェクトは、[esbuild](https://esbuild.github.io/) とモダンなフロントエンドツールを使った kintone カスタマイズ用のテンプレートです。  
-JavaScript/CSS のビルド・バンドル・サーブを簡単に行えます。
-
-### 前提条件
-
-- Node.js（推奨: v18以上）
-- npm または yarn
-- **OpenSSL**（ローカル開発用証明書の作成に必要）
-
-### 初期セットアップ
-
-開発を始める前に、ローカルHTTPSサーバー用の自己署名証明書を作成してください：
-
-```sh
-mkdir .cert && openssl req -x509 -newkey rsa:4096 -keyout .cert/private.key -out .cert/private.cert -days 9999 -nodes -subj /CN=127.0.0.1
+button.addEventListener('click', () => {
+  // แสดง notification
+  const notification = new Notification({
+    text: 'บันทึกสำเร็จ',
+    type: 'success'
+  });
+  notification.open();
+});
 ```
 
-これにより `.cert/private.key` と `.cert/private.cert` が作成されます。
+### การใช้ SweetAlert2
 
-### インストール
+```typescript
+import Swal from 'sweetalert2';
 
-```sh
-npm install
-
-npx kintone-dts-gen --base-url https://***.cybozu.com -u <username> -p <password> --app-id <appId> --type-name <appName> -o "./src/js/fields.d.ts"
+// แสดงกล่องข้อความยืนยัน
+Swal.fire({
+  title: 'ยืนยันการลบ?',
+  text: 'คุณต้องการลบเรคคอร์ดนี้หรือไม่?',
+  icon: 'warning',
+  showCancelButton: true,
+  confirmButtonText: 'ใช่, ลบเลย',
+  cancelButtonText: 'ยกเลิก'
+}).then((result) => {
+  if (result.isConfirmed) {
+    // ทำการลบ
+    Swal.fire('ลบแล้ว!', 'เรคคอร์ดถูกลบเรียบร้อย', 'success');
+  }
+});
 ```
 
-### 使い方
+## การแก้ไขปัญหา
 
-#### 開発モード（ローカルサーバー＆ウォッチ付き）
+### TLS Handshake Errors
 
-```sh
-npm build:dev
-```
+ข้อผิดพลาดเหล่านี้เป็นเรื่องปกติสำหรับ self-signed certificate
+- เบราว์เซอร์จะแสดงคำเตือนความปลอดภัย
+- คลิก "ดำเนินการต่อ" หรือ "Proceed" สำหรับ localhost
 
-または
+### Build Errors
 
-```sh
-node scripts/esbuild/build.mjs --mode=development
-```
+- ตรวจสอบว่าติดตั้ง dependencies ครบ: `npm install`
+- ตรวจสอบเวอร์ชัน Node.js: `node --version` (ควรเป็น 18.x, 20.x, หรือ 22.x)
 
-- [https://localhost:9000](https://localhost:9000) でローカルHTTPSサーバーが起動します
-- ファイル変更を監視し、自動で再ビルドします
+### ไฟล์ไม่อัพเดต
 
-#### 本番ビルド
+- ตรวจสอบว่า dev server กำลังทำงานอยู่
+- Hard refresh เบราว์เซอร์ (Cmd+Shift+R บน Mac, Ctrl+Shift+R บน Windows)
+- ล้าง cache ของเบราว์เซอร์
 
-```sh
-npm build:prod
-```
+### หยุด Development Server
 
-または
+กด Ctrl+C ในหน้าต่าง terminal หรือใช้คำสั่ง kill process
 
-```sh
-node scripts/esbuild/build.mjs --mode=production
-```
+## แอปที่เกี่ยวข้อง
 
-- `dist` ディレクトリにバンドル済みファイルが出力されます
+แอปนี้เชื่อมโยงกับ:
+- **ฐานข้อมูลช่าง** - ข้อมูลช่างและทักษะ
+- **PDD - ใบวิเคราะห์ผลิต** - วิเคราะห์และวางแผนการผลิต
+- **Bill of Material (BOM)** - รายการวัสดุที่ใช้ในการผลิต
 
-### ディレクトリ構成
+## ทรัพยากรเพิ่มเติม
 
-```text
-src/
-  js/
-    index.ts
-  scss/
-    style.css
-dist/
-scripts/
-  esbuild/
-    build.mjs
-    plugins/
-      serve-mode-plugin.mjs
-.cert/
-  private.key
-  private.cert
-```
+- [Kintone Developer Network](https://developer.kintone.io/hc/en-us)
+- [kintone REST API Documentation](https://developer.kintone.io/hc/en-us/articles/360019245194)
+- [kintone UI Component Documentation](https://kintone-ui-component.netlify.app/)
+- [esbuild Documentation](https://esbuild.github.io/)
